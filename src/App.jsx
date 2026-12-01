@@ -1,12 +1,58 @@
 import './App.css';
-import { useState } from 'react';
-
+import { useState, useEffect } from 'react';
+import { createClient } from '@supabase/supabase-js';
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_ANON_KEY
+);
 export default function App() {
   const [fikir, setFikir] = useState('');
   const [gecmis, setGecmis] = useState([]);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [hata, setHata] = useState('');
+const [session, setSession] = useState(null);
+const [email, setEmail] = useState('');
+const [password, setPassword] = useState('');useEffect(() => {
+  supabase.auth.getSession().then(({ data }) => {
+    setSession(data.session);
+  });
 
+  const { data: { subscription } } =
+    supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+  return () => subscription.unsubscribe();
+}, []);
+  async function kayitOl() {
+  setHata('');
+  const { error } = await supabase.auth.signUp({
+    email,
+    password
+  });
+  setHata(error ? error.message : 'E-postanızı kontrol edin.');
+}
+
+async function girisYap() {
+  setHata('');
+  const { error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+  if (error) setHata(error.message);
+}
+
+async function cikisYap() {
+  const { error } = await supabase.auth.signOut();
+  if (error) {
+    setHata(error.message);
+    return;
+  }
+  setGecmis([]);
+  setFikir('');
+  setPassword('');
+  setHata('');
+}
   async function fikirUret() {
     if (!fikir.trim() || yukleniyor) return;
 
@@ -48,7 +94,31 @@ export default function App() {
       setYukleniyor(false);
     }
   }
-
+  if (!session) {
+    return (
+      <main style={{ padding: 30, textAlign: 'center' }}>
+        <img src="/logo.png" width="250" alt="FİKİRTAŞ AI" />
+        <h2>FİKİRTAŞ AI Üyelik</h2>
+        <input
+          type="email"
+          placeholder="E-posta adresiniz"
+          value={email}
+          onChange={e => setEmail(e.target.value)}
+        />
+        <br /><br />
+        <input
+          type="password"
+          placeholder="Şifreniz"
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+        />
+        <br /><br />
+        <button onClick={girisYap}>Giriş Yap</button>
+        <button onClick={kayitOl}>Kayıt Ol</button>
+        {hata && <p>{hata}</p>}
+      </main>
+    );
+  }
   return (
     <main style={{ padding: 30, textAlign: 'center' }}>
 
@@ -59,7 +129,7 @@ export default function App() {
       />
 
       <p>Fikirden Değere</p>
-
+<button onClick={cikisYap} disabled={yukleniyor}>Çıkış Yap</button>
       <button
         disabled={yukleniyor}
         onClick={() => {
