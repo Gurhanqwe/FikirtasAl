@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import express from 'express';
 import { loadEnvFile } from 'node:process';
 
@@ -6,7 +7,10 @@ try {
 } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }
-
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_ANON_KEY
+);
 const app = express();
 app.use(express.json());
 
