@@ -8,6 +8,7 @@ const supabase = createClient(
 export default function App() {
   const [fikir, setFikir] = useState('');
   const [gecmis, setGecmis] = useState([]);
+  const [projectId, setProjectId] = useState(null);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [hata, setHata] = useState('');
 const [session, setSession] = useState(null);
@@ -49,6 +50,7 @@ async function cikisYap() {
     return;
   }
   setGecmis([]);
+  setProjectId(null);
   setFikir('');
   setPassword('');
   setHata('');
@@ -68,9 +70,10 @@ async function cikisYap() {
 'Authorization': `Bearer ${session.access_token}`
         },
         body: JSON.stringify({
-          fikir: mesaj,
-          gecmis
-        })
+  fikir: mesaj,
+  gecmis,
+  project_id: projectId
+})
       });
 
       const data = await response.json();
@@ -80,7 +83,7 @@ async function cikisYap() {
         setHata(data.hata || data.error || 'Yanıt alınamadı.');
         return;
       }
-
+setProjectId(data.project_id);
       setGecmis(eski => [
         ...eski,
         { role: 'user', text: mesaj },
@@ -135,6 +138,7 @@ async function cikisYap() {
         disabled={yukleniyor}
         onClick={() => {
           setGecmis([]);
+          setProjectId(null);
           setFikir('');
           setHata('');
         }}
