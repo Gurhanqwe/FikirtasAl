@@ -19,6 +19,7 @@ const app = express();
 app.use(express.json());
 
 app.post('/api/fikir', async (req, res) => {
+  let hakIadeEt = async () => {};
   try {
    const token = req.headers.authorization?.split(' ')[1];
 
@@ -50,7 +51,41 @@ if (authError || !user) {
           parts: [{ text: m.text.slice(0, 12000) }]
         }))
       : [];
+const projectId = req.body.project_id || null;
 
+const { data: reservedProjectId, error: limitError } =
+  await supabaseAdmin.rpc('reserve_free_question', {
+    p_user_id: user.id,
+    p_project_id: projectId,
+    p_title: fikir.trim().slice(0, 100)
+  });
+
+if (limitError) {
+  if (limitError.message.includes('PREMIUM_REQUIRED')) {
+    return res.status(403).json({
+      hata: 'Ücretsiz kullanım hakkınız doldu.',
+      premium_required: true
+    });
+  }
+
+  return res.status(400).json({
+    hata: 'Proje veya kullanım hakkı kontrol edilemedi.'
+  });
+}
+    hakIadeEt = async () => {
+  const { error } = await supabaseAdmin.rpc(
+    'refund_free_question',
+    {
+      p_user_id: user.id,
+      p_project_id: reservedProjectId,
+      p_new_project: !projectId
+    }
+  );
+
+  if (error) {
+    console.error('Hak iade hatası:', error);
+  }
+}
     const response = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent',
       {
@@ -79,6 +114,7 @@ if (authError || !user) {
     const data = await response.json();
 
     if (!response.ok) {
+      await hakIadeEt();
       console.error('Gemini hatası:', response.status);
 
       return res.status(response.status).json({
@@ -87,13 +123,22 @@ if (authError || !user) {
           : 'Bir hata oluştu. Lütfen tekrar deneyin.'
       });
     }
+const cevap = data.candidates?.[0]?.content?.parts
+  ?.map(p => p.text || '').join('').trim();
 
+if (!cevap) {
+  await hakIadeEt();
+  return res.status(502).json({
+    hata: 'Yanıt alınamadı. Lütfen tekrar deneyin.'
+  });
+}
     res.json({
-      sonuc: data.candidates?.[0]?.content?.parts
-        ?.map(p => p.text || '').join('') || 'Yanıt alınamadı.'
-    });
+  project_id: reservedProjectId,
+  sonuc: cevap
+});T
 
   } catch (error) {
+    await hakIadeEt();
     res.status(500).json({
       hata: 'Sunucu hatası.'
     });
