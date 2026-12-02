@@ -136,7 +136,7 @@ if (!cevap) {
     res.json({
   project_id: reservedProjectId,
   sonuc: cevap
-});T
+});
 
   } catch (error) {
     await hakIadeEt();
