@@ -16,6 +16,18 @@ app.use(express.json());
 
 app.post('/api/fikir', async (req, res) => {
   try {
+   const token = req.headers.authorization?.split(' ')[1];
+
+if (!token) {
+  return res.status(401).json({ hata: 'Lütfen giriş yapın.' });
+}
+
+const { data: { user }, error: authError } =
+  await supabase.auth.getUser(token);
+
+if (authError || !user) {
+  return res.status(401).json({ hata: 'Oturum geçersiz.' });
+}
     const { fikir, gecmis = [] } = req.body;
 
     if (typeof fikir !== 'string' || !fikir.trim()) {
