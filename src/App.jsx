@@ -64,7 +64,8 @@ async function cikisYap() {
       const response = await fetch('/api/fikir', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+'Content-Type': 'application/json',
+'Authorization': `Bearer ${session.access_token}`
         },
         body: JSON.stringify({
           fikir: mesaj,
