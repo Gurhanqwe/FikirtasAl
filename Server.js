@@ -61,6 +61,7 @@ const { data: reservedProjectId, error: limitError } =
   });
 
 if (limitError) {
+  console.error('Supabase limit hatasi:', limitError);
   if (limitError.message.includes('PREMIUM_REQUIRED')) {
     return res.status(403).json({
       hata: 'Ücretsiz kullanım hakkınız doldu.',
