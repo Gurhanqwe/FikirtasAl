@@ -196,12 +196,32 @@ setProjectId(data.project_id);
 
       {hata && <p role="alert">{hata}</p>}
       {hata === 'Devam etmek için Premium üyelik gerekiyor.' && (
-  <details>
-    <summary>💎 Premium'a Geç</summary>
-    <h2>FİKİRTAŞ AI Premium</h2>
-    <p>Yeni fikirler ve detaylı iş analizleri.</p>
-    <p>Premium üyelik yakında satışa açılacak.</p>
-  </details>
+ <details style={{
+  background: '#102542',
+  color: 'white',
+  padding: 20,
+  borderRadius: 16,
+  margin: '20px auto',
+  maxWidth: 400,
+  border: '1px solid #00bfff'
+}}>
+  <summary style={{ cursor: 'pointer' }}>
+    💎 Premium'a Geç
+  </summary>
+  <h2 style={{ color: '#00d4ff' }}>
+    FİKİRTAŞ AI Premium
+  </h2>
+  <p>Fikirlerini kazanca dönüştür!</p>
+  <p>Premium ile hedeflenen özellikler:</p>
+  <p>✓ Yeni iş fikirleri</p>
+  <p>✓ Detaylı pazar ve rakip analizi</p>
+  <p>✓ Maliyet ve kazanç hesaplama</p>
+  <p>✓ Adım adım iş geliştirme</p>
+  <p>✓ PDF iş planı</p>
+  <button disabled>
+    Abonelik yakında
+  </button>
+</details>
 )}
     </main>
   );
