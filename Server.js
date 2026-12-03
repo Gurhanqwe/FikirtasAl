@@ -155,6 +155,24 @@ if (!cevap) {
     hata: 'Yanıt alınamadı. Lütfen tekrar deneyin.'
   });
 }
+   const { error: messageError } = await supabaseAdmin
+  .from('messages')
+  .insert([
+    {
+      project_id: reservedProjectId,
+      role: 'user',
+      content: fikir
+    },
+    {
+      project_id: reservedProjectId,
+      role: 'assistant',
+      content: cevap
+    }
+  ]);
+
+if (messageError) {
+  console.error('Mesaj kayıt hatası:', messageError);
+}
     res.json({
   project_id: reservedProjectId,
   sonuc: cevap
