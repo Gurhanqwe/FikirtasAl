@@ -195,10 +195,13 @@ setProjectId(data.project_id);
       </div>
 
       {hata && <p role="alert">{hata}</p>}
-{hata === 'Devam etmek için Premium üyelik gerekiyor.' && (
-  <button onClick={() => alert('Premium üyelik yakında açılacak.')}>
-    💎 Premium'a Geç
-  </button>
+      {hata === 'Devam etmek için Premium üyelik gerekiyor.' && (
+  <details>
+    <summary>💎 Premium'a Geç</summary>
+    <h2>FİKİRTAŞ AI Premium</h2>
+    <p>Yeni fikirler ve detaylı iş analizleri.</p>
+    <p>Premium üyelik yakında satışa açılacak.</p>
+  </details>
 )}
     </main>
   );
