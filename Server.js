@@ -165,7 +165,7 @@ if (!cevap) {
     },
     {
       project_id: reservedProjectId,
-      role: 'assistant',
+      role: 'model',
       content: cevap
     }
   ]);
