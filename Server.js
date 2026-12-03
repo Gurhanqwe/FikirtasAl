@@ -53,15 +53,34 @@ if (authError || !user) {
       : [];
 const projectId = req.body.project_id || null;
 
-const { data: reservedProjectId, error: limitError } =
-  await supabaseAdmin.rpc('reserve_free_question', {
-    p_user_id: user.id,
-    p_project_id: projectId,
-    p_title: fikir.trim().slice(0, 100)
-  });
+const params = {
+  p_user_id: user.id,
+  p_project_id: projectId,
+  p_title: fikir.trim().slice(0, 100)
+};
+
+let {
+  data: reservedProjectId,
+  error: limitError
+} = await supabaseAdmin.rpc(
+  'reserve_premium_question', params
+);
+
+let isPremium = !limitError;
+
+if (limitError?.message?.includes('PREMIUM_REQUIRED')) {
+  const result = await supabaseAdmin.rpc(
+    'reserve_free_question', params
+  );
+
+  reservedProjectId = result.data;
+  limitError = result.error;
+  isPremium = false;
+}
 
 if (limitError) {
   console.error('Supabase limit hatasi:', limitError);
+
   if (limitError.message.includes('PREMIUM_REQUIRED')) {
     return res.status(403).json({
       hata: 'Ücretsiz kullanım hakkınız doldu.',
@@ -73,7 +92,10 @@ if (limitError) {
     hata: 'Proje veya kullanım hakkı kontrol edilemedi.'
   });
 }
-    hakIadeEt = async () => {
+
+hakIadeEt = async () => {
+  if (isPremium) return;
+
   const { error } = await supabaseAdmin.rpc(
     'refund_free_question',
     {
@@ -84,9 +106,9 @@ if (limitError) {
   );
 
   if (error) {
-    console.error('Hak iade hatası:', error);
+    console.error('Hak iade hatasi:', error);
   }
-}
+};
     const response = await fetch(
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent',
       {
