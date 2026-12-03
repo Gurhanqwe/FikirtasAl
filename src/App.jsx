@@ -78,7 +78,10 @@ async function cikisYap() {
 
       const data = await response.json();
       const cevap = data.sonuc || data.cevap || data.result;
-
+if (data.premium_required === true) {
+  setHata('Devam etmek için Premium üyelik gerekiyor.');
+  return;
+}
       if (!response.ok || !cevap) {
         setHata(data.hata || data.error || 'Yanıt alınamadı.');
         return;
