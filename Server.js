@@ -273,6 +273,85 @@ app.post('/api/shopier/notification', async (req, res) => {
 
   return res.status(200).send('success');
 });
+app.post('/api/shopier/webhook', async (req, res) => {
+  try {
+    const key = process.env.SHOPIER_WEBHOOK_TOKEN;
+    const signature = req.headers['shopier-signature'];
+
+    if (!key) return res.sendStatus(503);
+
+    if (
+      typeof signature !== 'string' ||
+      !/^[a-f0-9]{64}$/i.test(signature)
+    ) {
+      return res.sendStatus(401);
+    }
+
+    const expected = createHmac('sha256', key)
+      .update(JSON.stringify(req.body))
+      .digest();
+
+    if (!timingSafeEqual(expected, Buffer.from(signature, 'hex'))) {
+      return res.sendStatus(401);
+    }
+
+    if (req.headers['shopier-event'] !== 'order.created') {
+      return res.sendStatus(200);
+    }
+
+    const order = req.body;
+    const items = order.lineItems;
+
+    if (
+      order.paymentStatus !== 'paid' ||
+      order.currency !== 'TRY' ||
+      Number(order.totals?.total) !== 99 ||
+      !Array.isArray(items) ||
+      items.length !== 1 ||
+      String(items[0].productId) !== '53865986' ||
+      Number(items[0].quantity) !== 1 ||
+      Number(items[0].total) !== 99
+    ) {
+      return res.sendStatus(400);
+    }
+
+    const email = String(order.note || '').trim();
+    const orderId = String(order.id || '').trim();
+
+    if (!email || !orderId) {
+      return res.sendStatus(400);
+    }
+
+    if (process.env.SHOPIER_WEBHOOK_LIVE !== 'true') {
+      return res.sendStatus(503);
+    }
+
+    const { data: userId, error: userError } =
+      await supabaseAdmin.rpc('find_shopier_user', {
+        p_email: email
+      });
+
+    if (userError || !userId) {
+      return res.sendStatus(422);
+    }
+
+    const { error: paymentError } =
+      await supabaseAdmin.rpc('activate_shopier_premium', {
+        p_order_id: orderId,
+        p_user_id: userId,
+        p_product_id: '53865986',
+        p_amount: 99
+      });
+
+    if (paymentError) {
+      return res.sendStatus(500);
+    }
+
+    return res.status(200).send('success');
+  } catch {
+    return res.sendStatus(500);
+  }
+});
 app.listen(process.env.PORT || 3003, () => {
   console.log('FİKİRTAŞ AI sunucusu hazır!');
 });
