@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import express from 'express';
 import { loadEnvFile } from 'node:process';
-
+import { createHmac, timingSafeEqual } from 'node:crypto';
 try {
   loadEnvFile();
 } catch (error) {
@@ -187,7 +187,91 @@ if (messageError) {
 });
 
 app.use(express.static('dist'));
+app.use(express.urlencoded({ extended: false }));
+app.post('/api/shopier/notification', async (req, res) => {
+  const payload = req.body?.res;
+  const hash = req.body?.hash;
+  const username = process.env.SHOPIER_OSB_USERNAME;
+  const password = process.env.SHOPIER_OSB_PASSWORD;
 
+  if (!username || !password) {
+    return res.sendStatus(503);
+  }
+
+  if (
+    typeof payload !== 'string' ||
+    typeof hash !== 'string' ||
+    !/^[a-f0-9]{64}$/i.test(hash)
+  ) {
+    return res.sendStatus(400);
+  }
+
+  const expected = createHmac('sha256', password)
+    .update(payload + username)
+    .digest();
+
+  if (!timingSafeEqual(expected, Buffer.from(hash, 'hex'))) {
+    return res.sendStatus(401);
+  }
+
+    let order;
+
+  try {
+    order = JSON.parse(
+      Buffer.from(payload, 'base64').toString('utf8')
+    );
+  } catch {
+    return res.sendStatus(400);
+  }
+
+  if (String(order?.istest) === '1') {
+    return res.status(200).send('success');
+  }
+
+    if (
+    String(order?.istest) !== '0' ||
+    String(order.currency) !== '0' ||
+    String(order.productid) !== '53865986' ||
+    Number(order.price) !== 99 ||
+    Number(order.productcount) !== 1
+  ) {
+    return res.sendStatus(400);
+  }
+
+  const email = String(order.customernote || '').trim();
+  const orderId = String(order.orderid || '').trim();
+
+  if (!email || !orderId) {
+    return res.sendStatus(400);
+  }
+
+    if (process.env.SHOPIER_LIVE_ENABLED !== 'true') {
+    return res.sendStatus(503);
+  }
+
+  const { data: userId, error: userError } =
+    await supabaseAdmin.rpc('find_shopier_user', {
+      p_email: email
+    });
+
+  if (userError || !userId) {
+    return res.sendStatus(422);
+  }
+
+  const { error: paymentError } =
+    await supabaseAdmin.rpc('activate_shopier_premium', {
+      p_order_id: orderId,
+      p_user_id: userId,
+      p_product_id: '53865986',
+      p_amount: 99
+    });
+
+  if (paymentError) {
+    return res.sendStatus(500);
+  }
+
+  return res.status(200).send('success');
+});
 app.listen(process.env.PORT || 3003, () => {
   console.log('FİKİRTAŞ AI sunucusu hazır!');
 });
