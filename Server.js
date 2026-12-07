@@ -189,6 +189,7 @@ if (messageError) {
 app.use(express.static('dist'));
 app.use(express.urlencoded({ extended: false }));
 app.post('/api/shopier/notification', async (req, res) => {
+  return res.sendStatus(410);
   const payload = req.body?.res;
   const hash = req.body?.hash;
   const username = process.env.SHOPIER_OSB_USERNAME;
